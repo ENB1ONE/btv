@@ -90,7 +90,7 @@ export const DashboardView: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
             <span>PINs Gerados</span>
             <KeyRound className="h-4 w-4 text-amber-400" />
@@ -101,11 +101,13 @@ export const DashboardView: React.FC = () => {
             <span className="text-slate-500">•</span>
             <span className="text-sky-400 font-semibold">{data.pins.available} disponíveis</span>
             <span className="text-slate-500">•</span>
+            <span className="text-amber-300">{data.pins.expired || 0} expirados</span>
+            <span className="text-slate-500">•</span>
             <span className="text-rose-400">{data.pins.revoked} revogados</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
             <span>Taxa de Conversão (PINs)</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -116,7 +118,7 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
             <span>Base Instalada Única</span>
             <Smartphone className="h-4 w-4 text-sky-400" />
@@ -129,7 +131,7 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
             <span>Engajamento (DAU / MAU)</span>
             <Users className="h-4 w-4 text-violet-400" />
@@ -148,7 +150,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Gráficos principais */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
@@ -184,7 +186,7 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <h2 className="text-sm font-bold text-white mb-1">Dispositivos por Plataforma</h2>
           <p className="text-[11px] text-slate-400 mb-3">Android TV, Samsung Tizen e LG webOS</p>
           <div className="h-48 w-full">
@@ -215,7 +217,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Distribuições App & Sistema */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <h2 className="text-sm font-bold text-white mb-3">Distribuição por Versão do App</h2>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -230,7 +232,7 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5">
+        <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <h2 className="text-sm font-bold text-white mb-3">Distribuição por Sistema / Android</h2>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">

@@ -18,6 +18,34 @@ export function setToken(token: string | null): void {
   }
 }
 
+/** Cópia compatível com iOS Safari (clipboard API + fallback execCommand). */
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback abaixo
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -59,6 +87,7 @@ export interface OverviewMetrics {
     total: number;
     available: number;
     active: number;
+    expired: number;
     revoked: number;
     conversion_pct: number;
   };
@@ -84,11 +113,14 @@ export interface PinItem {
   id: number;
   pin_code: string;
   pin_mask: string;
-  status: 'available' | 'active' | 'revoked';
+  status: 'available' | 'active' | 'expired' | 'revoked';
   label: string;
   batch_id: string;
   device_id: string | null;
   platform: string;
+  validity_days: number | null;
+  expires_at: string | null;
+  is_lifetime: boolean;
   created_at: string;
   activated_at: string | null;
   revoked_at: string | null;
@@ -167,15 +199,15 @@ export const api = {
     request<{ items: PinItem[]; total: number; page: number; limit: number }>(
       `/api/v1/admin/pins?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,
     ),
-  generatePins: (quantity: number, label: string) =>
+  generatePins: (quantity: number, label: string, validityDays: number | null = null) =>
     request<{ batch_id: string; pins: PinItem[] }>('/api/v1/admin/pins/generate', {
       method: 'POST',
-      body: JSON.stringify({ quantity, label }),
+      body: JSON.stringify({ quantity, label, validity_days: validityDays }),
     }),
-  updatePinLabel: (id: number, label: string) =>
+  updatePin: (id: number, payload: { label?: string; validity_days?: number | null; make_lifetime?: boolean }) =>
     request<{ ok: boolean }>(`/api/v1/admin/pins/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ label }),
+      body: JSON.stringify(payload),
     }),
   revokePin: (id: number, reason: string) =>
     request<{ ok: boolean }>(`/api/v1/admin/pins/${id}/revoke`, {
