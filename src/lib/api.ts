@@ -1,0 +1,202 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://alfa-api.servicesbr.duckdns.org/baruktv').replace(/\/+$/, '');
+const TOKEN_KEY = 'btv_admin_token';
+
+export function getToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}, auth = true): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((options.headers as Record<string, string>) || {}),
+  };
+  if (auth) {
+    const token = getToken();
+    if (!token) throw new ApiError(401, 'Sessão não iniciada.');
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const text = await res.text();
+  let data: any = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { detail: text };
+  }
+  if (!res.ok) {
+    if (res.status === 401 && auth) {
+      setToken(null);
+    }
+    throw new ApiError(res.status, data?.detail || `Erro HTTP ${res.status}`);
+  }
+  return data as T;
+}
+
+export interface OverviewMetrics {
+  pins: {
+    total: number;
+    available: number;
+    active: number;
+    revoked: number;
+    conversion_pct: number;
+  };
+  devices: {
+    total: number;
+    licensed: number;
+    free: number;
+  };
+  engagement: {
+    dau: { total: number; licensed: number; free: number };
+    mau: { total: number; licensed: number; free: number };
+    daily_series: { day: string; total: number; licensed: number; free: number }[];
+  };
+  distributions: {
+    platforms: { platform: string; count: number }[];
+    app_versions: { version: string; count: number }[];
+    os_versions: { os_version: string; count: number }[];
+  };
+  health_7d: { event_type: string; count: number }[];
+}
+
+export interface PinItem {
+  id: number;
+  pin_code: string;
+  pin_mask: string;
+  status: 'available' | 'active' | 'revoked';
+  label: string;
+  batch_id: string;
+  device_id: string | null;
+  platform: string;
+  created_at: string;
+  activated_at: string | null;
+  revoked_at: string | null;
+  revoke_reason: string;
+  reset_count: number;
+  device: {
+    model: string;
+    manufacturer: string;
+    app_version: string;
+    os_version: string;
+    last_seen_at: string;
+    tamper_flags: string;
+  } | null;
+}
+
+export interface DeviceItem {
+  device_id: string;
+  platform: string;
+  license_mode: 'free' | 'licensed';
+  app_version: string;
+  os_version: string;
+  manufacturer: string;
+  model: string;
+  tamper_flags: string;
+  terms_accepted_at: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  pin_mask: string | null;
+  pin_label: string | null;
+}
+
+export interface ErrorEventItem {
+  id: number;
+  device_id: string;
+  model: string | null;
+  platform: string;
+  event_type: string;
+  app_version: string;
+  os_version: string;
+  error_code: string;
+  detail: string;
+  created_at: string;
+}
+
+export interface PlaylistSource {
+  key: string;
+  name: string;
+  kind: 'channels' | 'vod' | 'meta' | 'm3u_extra';
+  url: string;
+  enabled: boolean;
+  updated_at?: string;
+}
+
+export interface AuditItem {
+  id: number;
+  actor: string;
+  action: string;
+  target: string;
+  ip: string;
+  created_at: string;
+}
+
+export const api = {
+  login: async (username: string, password: string) => {
+    const res = await request<{ access_token: string; username: string }>(
+      '/api/v1/admin/login',
+      { method: 'POST', body: JSON.stringify({ username, password }) },
+      false,
+    );
+    setToken(res.access_token);
+    return res;
+  },
+  me: () => request<{ username: string; role: string }>('/api/v1/admin/me'),
+  overview: () => request<OverviewMetrics>('/api/v1/admin/metrics/overview'),
+  listPins: (status = 'all', q = '', page = 1) =>
+    request<{ items: PinItem[]; total: number; page: number; limit: number }>(
+      `/api/v1/admin/pins?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,
+    ),
+  generatePins: (quantity: number, label: string) =>
+    request<{ batch_id: string; pins: PinItem[] }>('/api/v1/admin/pins/generate', {
+      method: 'POST',
+      body: JSON.stringify({ quantity, label }),
+    }),
+  updatePinLabel: (id: number, label: string) =>
+    request<{ ok: boolean }>(`/api/v1/admin/pins/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ label }),
+    }),
+  revokePin: (id: number, reason: string) =>
+    request<{ ok: boolean }>(`/api/v1/admin/pins/${id}/revoke`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  resetPinDevice: (id: number) =>
+    request<{ ok: boolean }>(`/api/v1/admin/pins/${id}/reset-device`, { method: 'POST' }),
+  listDevices: (mode = 'all', platform = 'all', q = '', page = 1) =>
+    request<{ items: DeviceItem[]; total: number; page: number; limit: number }>(
+      `/api/v1/admin/devices?mode=${encodeURIComponent(mode)}&platform=${encodeURIComponent(platform)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,
+    ),
+  healthErrors: (days = 7, platform = 'all') =>
+    request<{ items: ErrorEventItem[] }>(
+      `/api/v1/admin/health/errors?days=${days}&platform=${encodeURIComponent(platform)}`,
+    ),
+  getPlaylists: () => request<{ sources: PlaylistSource[] }>('/api/v1/admin/playlists'),
+  updatePlaylists: (sources: PlaylistSource[]) =>
+    request<{ ok: boolean }>('/api/v1/admin/playlists', {
+      method: 'PUT',
+      body: JSON.stringify({ sources }),
+    }),
+  auditLogs: () => request<{ items: AuditItem[] }>('/api/v1/admin/audit'),
+};
