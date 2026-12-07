@@ -165,7 +165,7 @@ export function App() {
 
       <main className={`max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 ${isReseller ? 'pb-8' : 'pb-24 md:pb-8'} flex-1 min-w-0`}>
         {isReseller ? (
-          <PinsView role="reseller" />
+          <PinsView role="reseller" allowedPlans={session.allowed_plans} />
         ) : (
           <>
             {tab === 'dashboard' && <DashboardView />}

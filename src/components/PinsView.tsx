@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Ban, Check, Clock, Copy, Download, Infinity as InfinityIcon, Pencil, Plus, RotateCcw, Search, X } from 'lucide-react';
-import { api, copyToClipboard, PinItem } from '../lib/api';
+import { Ban, Check, Clock, Copy, Download, Infinity as InfinityIcon, Pencil, Plus, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { api, copyToClipboard, PinItem, PLAN_CATALOG } from '../lib/api';
 
 const STATUS_BADGE: Record<string, string> = {
   available: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
@@ -18,6 +18,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const ADMIN_VALIDITY_PRESETS = [
   { value: 'lifetime', label: 'Vitalício (sem expiração)' },
+  { value: 'trial_24h', label: 'Teste 24 horas (1x por aparelho)' },
   { value: '7', label: '7 dias (após ativação)' },
   { value: '15', label: '15 dias (após ativação)' },
   { value: '30', label: '30 dias (mensal)' },
@@ -27,21 +28,27 @@ const ADMIN_VALIDITY_PRESETS = [
   { value: 'custom', label: 'Personalizado (N dias)' },
 ];
 
-const RESELLER_VALIDITY_PRESETS = [
-  { value: '30', label: 'Mensal (30 dias)' },
-  { value: '90', label: 'Trimestral (90 dias)' },
-  { value: '180', label: 'Semestral (180 dias)' },
-  { value: '365', label: 'Anual (365 dias)' },
-];
-
 interface PinsViewProps {
   role?: 'admin' | 'reseller';
+  allowedPlans?: string[];
   resellerFilter?: string;
   onResellerFilterChange?: (val: string) => void;
 }
 
 function formatValidity(p: PinItem): string {
-  if (p.is_lifetime || (p.validity_days === null && !p.expires_at)) return 'Vitalício';
+  if (p.is_trial || p.validity_hours === 24) {
+    if (p.expires_at) {
+      const dt = new Date(p.expires_at).toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      return p.status === 'expired' ? `Teste expirou ${dt}` : `Teste até ${dt}`;
+    }
+    return 'Teste 24h (1x por TV)';
+  }
+  if (p.is_lifetime || (p.validity_days === null && !p.validity_hours && !p.expires_at)) return 'Vitalício';
   if (p.expires_at) {
     const dt = new Date(p.expires_at).toLocaleDateString('pt-BR');
     return p.status === 'expired' ? `Expirou em ${dt}` : `Vence ${dt}`;
@@ -51,11 +58,20 @@ function formatValidity(p: PinItem): string {
 
 export const PinsView: React.FC<PinsViewProps> = ({
   role = 'admin',
+  allowedPlans,
   resellerFilter = 'all',
   onResellerFilterChange,
 }) => {
   const isReseller = role === 'reseller';
-  const presets = isReseller ? RESELLER_VALIDITY_PRESETS : ADMIN_VALIDITY_PRESETS;
+  const effectiveAllowed = isReseller
+    ? (allowedPlans && allowedPlans.length > 0 ? allowedPlans : ['trial_24h', '30', '90', '180', '365'])
+    : PLAN_CATALOG.map((p) => p.code);
+
+  const presets = isReseller
+    ? PLAN_CATALOG.filter((p) => effectiveAllowed.includes(p.code)).map((p) => ({ value: p.code, label: p.label }))
+    : ADMIN_VALIDITY_PRESETS;
+
+  const canGenerateTrial = effectiveAllowed.includes('trial_24h');
 
   const [items, setItems] = useState<PinItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -66,7 +82,9 @@ export const PinsView: React.FC<PinsViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [label, setLabel] = useState('');
-  const [validityPreset, setValidityPreset] = useState(isReseller ? '30' : 'lifetime');
+  const [validityPreset, setValidityPreset] = useState(
+    isReseller ? (presets[0]?.value || '30') : 'lifetime',
+  );
   const [customDays, setCustomDays] = useState(30);
   const [creating, setCreating] = useState(false);
   const [generated, setGenerated] = useState<PinItem[]>([]);
@@ -115,23 +133,52 @@ export const PinsView: React.FC<PinsViewProps> = ({
     void load(status, q, creatorFilter);
   }, [status, creatorFilter]);
 
-  const resolvedValidityDays = (): number | null => {
-    if (validityPreset === 'lifetime') return null;
-    if (validityPreset === 'custom') return Math.max(1, Math.min(3650, customDays || 30));
-    return Number(validityPreset);
-  };
+  useEffect(() => {
+    if (isReseller && presets.length > 0 && !presets.some((p) => p.value === validityPreset)) {
+      setValidityPreset(presets[0].value);
+    }
+  }, [isReseller, allowedPlans]);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
     setFeedback(null);
     try {
-      const res = await api.generatePins(qty, label, resolvedValidityDays());
+      let res;
+      if (validityPreset === 'trial_24h') {
+        res = await api.generatePins(qty, label, null, { is_trial: true, validity_hours: 24 });
+      } else {
+        const vDays =
+          validityPreset === 'lifetime'
+            ? null
+            : validityPreset === 'custom'
+              ? Math.max(1, Math.min(3650, customDays || 30))
+              : Number(validityPreset);
+        res = await api.generatePins(qty, label, vDays);
+      }
       setGenerated(res.pins);
       setLabel('');
       await load();
     } catch (e: any) {
       setFeedback(e?.message || 'Erro ao gerar PINs');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleQuickTrial = async () => {
+    setCreating(true);
+    setFeedback(null);
+    try {
+      const res = await api.generatePins(1, label.trim() || 'Teste 24h', null, {
+        is_trial: true,
+        validity_hours: 24,
+      });
+      setGenerated(res.pins);
+      setLabel('');
+      await load();
+    } catch (e: any) {
+      setFeedback(e?.message || 'Erro ao gerar teste 24h');
     } finally {
       setCreating(false);
     }
@@ -172,11 +219,20 @@ export const PinsView: React.FC<PinsViewProps> = ({
     if (!editModal) return;
     setModalBusy(true);
     try {
-      const payload: { label?: string; validity_days?: number | null; make_lifetime?: boolean } = {
+      const payload: {
+        label?: string;
+        validity_days?: number | null;
+        validity_hours?: number | null;
+        is_trial?: boolean;
+        make_lifetime?: boolean;
+      } = {
         label: editLabel,
       };
-      if (!isReseller && editValidityMode === 'lifetime') {
+      if (editValidityMode === 'lifetime') {
         payload.make_lifetime = true;
+      } else if (editValidityMode === 'trial_24h') {
+        payload.is_trial = true;
+        payload.validity_hours = 24;
       } else if (editValidityMode === 'days') {
         payload.validity_days = Math.max(1, Math.min(3650, editDays || 30));
       } else if (['30', '90', '180', '365'].includes(editValidityMode)) {
@@ -222,16 +278,28 @@ export const PinsView: React.FC<PinsViewProps> = ({
           <h1 className="text-lg sm:text-xl font-bold text-white">{isReseller ? 'Meus PINs' : 'Gerador & Gestão de PINs'}</h1>
           <p className="text-xs text-slate-400">
             {isReseller
-              ? 'Crie, edite, resete e revogue apenas os seus PINs (Mensal, Trimestral, Semestral e Anual).'
-              : 'PINs existentes permanecem vitalícios. Novos PINs podem ser vitalícios ou temporários.'}
+              ? `Crie, edite, resete e revogue apenas os seus PINs. Planos liberados: ${presets.map((p) => p.label.split(' ')[0]).join(', ')}.`
+              : 'PINs existentes permanecem vitalícios. Novos PINs podem ser Teste 24h, temporários ou vitalícios.'}
           </p>
         </div>
-        <button
-          onClick={() => exportCsv(items)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0D1320] px-4 py-2.5 min-h-[42px] text-xs font-semibold text-slate-200 hover:border-amber-400/50 cursor-pointer w-full sm:w-auto"
-        >
-          <Download className="h-3.5 w-3.5" /> Exportar CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {canGenerateTrial && (
+            <button
+              type="button"
+              disabled={creating}
+              onClick={() => void handleQuickTrial()}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/40 bg-purple-500/15 hover:bg-purple-500/25 px-4 py-2.5 min-h-[42px] text-xs font-bold text-purple-200 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Gerar Teste 24h
+            </button>
+          )}
+          <button
+            onClick={() => exportCsv(items)}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0D1320] px-4 py-2.5 min-h-[42px] text-xs font-semibold text-slate-200 hover:border-amber-400/50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" /> Exportar CSV
+          </button>
+        </div>
       </div>
 
       {/* Gerador */}
@@ -439,8 +507,14 @@ export const PinsView: React.FC<PinsViewProps> = ({
                   <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${STATUS_BADGE[p.status]}`}>
                     {STATUS_LABEL[p.status] || p.status}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-[11px] text-slate-200">
-                    {p.is_lifetime ? <InfinityIcon className="h-3 w-3 text-emerald-400" /> : <Clock className="h-3 w-3 text-amber-400" />}
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] ${
+                      p.is_trial
+                        ? 'border-purple-500/30 bg-purple-500/15 text-purple-200'
+                        : 'border-white/10 bg-white/5 text-slate-200'
+                    }`}
+                  >
+                    {p.is_lifetime ? <InfinityIcon className="h-3 w-3 text-emerald-400" /> : <Clock className={`h-3 w-3 ${p.is_trial ? 'text-purple-300' : 'text-amber-400'}`} />}
                     {formatValidity(p)}
                   </span>
                 </div>
@@ -577,8 +651,8 @@ export const PinsView: React.FC<PinsViewProps> = ({
                     </span>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 text-slate-200">
-                      {p.is_lifetime ? <InfinityIcon className="h-3.5 w-3.5 text-emerald-400" /> : <Clock className="h-3.5 w-3.5 text-amber-400" />}
+                    <span className={`inline-flex items-center gap-1.5 ${p.is_trial ? 'text-purple-300 font-medium' : 'text-slate-200'}`}>
+                      {p.is_lifetime ? <InfinityIcon className="h-3.5 w-3.5 text-emerald-400" /> : <Clock className={`h-3.5 w-3.5 ${p.is_trial ? 'text-purple-400' : 'text-amber-400'}`} />}
                       {formatValidity(p)}
                     </span>
                   </td>
@@ -682,13 +756,15 @@ export const PinsView: React.FC<PinsViewProps> = ({
                 <option value="keep">Manter atual ({formatValidity(editModal)})</option>
                 {isReseller ? (
                   <>
-                    <option value="30">Mensal (30 dias)</option>
-                    <option value="90">Trimestral (90 dias)</option>
-                    <option value="180">Semestral (180 dias)</option>
-                    <option value="365">Anual (365 dias)</option>
+                    {presets.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </>
                 ) : (
                   <>
+                    <option value="trial_24h">Converter para Teste 24h (1x por TV)</option>
                     <option value="lifetime">Converter para Vitalício</option>
                     <option value="days">Definir / renovar por N dias</option>
                   </>

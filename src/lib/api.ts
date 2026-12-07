@@ -82,12 +82,24 @@ async function request<T>(path: string, options: RequestInit = {}, auth = true):
   return data as T;
 }
 
+export type PlanCode = 'trial_24h' | '30' | '90' | '180' | '365' | 'lifetime';
+
+export const PLAN_CATALOG: { code: PlanCode; label: string; shortLabel: string }[] = [
+  { code: 'trial_24h', label: 'Teste 24h (1x por TV)', shortLabel: '24h' },
+  { code: '30', label: 'Mensal (30 dias)', shortLabel: 'Mensal' },
+  { code: '90', label: 'Trimestral (90 dias)', shortLabel: 'Trimestral' },
+  { code: '180', label: 'Semestral (180 dias)', shortLabel: 'Semestral' },
+  { code: '365', label: 'Anual (365 dias)', shortLabel: 'Anual' },
+  { code: 'lifetime', label: 'Vitalício', shortLabel: 'Vitalício' },
+];
+
 export interface AuthUser {
   username: string;
   role: 'admin' | 'reseller';
   name: string;
   reseller_id: number | null;
   must_change_password: boolean;
+  allowed_plans?: string[];
 }
 
 export interface OverviewMetrics {
@@ -127,6 +139,8 @@ export interface PinItem {
   device_id: string | null;
   platform: string;
   validity_days: number | null;
+  validity_hours?: number | null;
+  is_trial?: boolean;
   expires_at: string | null;
   is_lifetime: boolean;
   reseller_id?: number | null;
@@ -148,10 +162,12 @@ export interface PinItem {
 }
 
 export interface ResellerMetricsPlans {
+  teste_24h: number;
   mensal: number;
   trimestral: number;
   semestral: number;
   anual: number;
+  vitalicio: number;
   outros: number;
 }
 
@@ -163,6 +179,7 @@ export interface ResellerItem {
   notes: string;
   is_active: boolean;
   must_change_password: boolean;
+  allowed_plans: string[];
   created_at: string;
   updated_at: string;
   last_login_at: string | null;
@@ -265,12 +282,32 @@ export const api = {
     request<{ items: PinItem[]; total: number; page: number; limit: number }>(
       `/api/v1/admin/pins?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&reseller_id=${encodeURIComponent(resellerId)}&page=${page}&limit=30`,
     ),
-  generatePins: (quantity: number, label: string, validityDays: number | null = null) =>
+  generatePins: (
+    quantity: number,
+    label: string,
+    validityDays: number | null = null,
+    extra: { is_trial?: boolean; validity_hours?: number | null } = {},
+  ) =>
     request<{ batch_id: string; pins: PinItem[] }>('/api/v1/admin/pins/generate', {
       method: 'POST',
-      body: JSON.stringify({ quantity, label, validity_days: validityDays }),
+      body: JSON.stringify({
+        quantity,
+        label,
+        validity_days: validityDays,
+        is_trial: Boolean(extra.is_trial),
+        validity_hours: extra.validity_hours ?? null,
+      }),
     }),
-  updatePin: (id: number, payload: { label?: string; validity_days?: number | null; make_lifetime?: boolean }) =>
+  updatePin: (
+    id: number,
+    payload: {
+      label?: string;
+      validity_days?: number | null;
+      validity_hours?: number | null;
+      is_trial?: boolean;
+      make_lifetime?: boolean;
+    },
+  ) =>
     request<{ ok: boolean }>(`/api/v1/admin/pins/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -283,14 +320,27 @@ export const api = {
   resetPinDevice: (id: number) =>
     request<{ ok: boolean }>(`/api/v1/admin/pins/${id}/reset-device`, { method: 'POST' }),
   listResellers: () => request<ResellersResponse>('/api/v1/admin/resellers'),
-  createReseller: (payload: { username: string; name: string; contact: string; notes: string }) =>
+  createReseller: (payload: {
+    username: string;
+    name: string;
+    contact: string;
+    notes: string;
+    allowed_plans: string[];
+  }) =>
     request<Omit<ResellerItem, 'metrics'>>('/api/v1/admin/resellers', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   updateReseller: (
     id: number,
-    payload: { username?: string; name?: string; contact?: string; notes?: string; is_active?: boolean },
+    payload: {
+      username?: string;
+      name?: string;
+      contact?: string;
+      notes?: string;
+      is_active?: boolean;
+      allowed_plans?: string[];
+    },
   ) =>
     request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}`, {
       method: 'PATCH',

@@ -13,7 +13,18 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { api, ApiError, copyToClipboard, ResellerItem, ResellersResponse } from '../lib/api';
+import { api, ApiError, copyToClipboard, PLAN_CATALOG, ResellerItem, ResellersResponse } from '../lib/api';
+
+const DEFAULT_PLANS = ['trial_24h', '30', '90', '180', '365'];
+
+function togglePlanInList(list: string[], code: string): string[] {
+  const next = list.includes(code) ? list.filter((c) => c !== code) : [...list, code];
+  return PLAN_CATALOG.map((p) => p.code).filter((c) => next.includes(c));
+}
+
+function planLabelShort(code: string): string {
+  return PLAN_CATALOG.find((p) => p.code === code)?.shortLabel || code;
+}
 
 interface ResellersViewProps {
   onViewPins: (resellerId: number) => void;
@@ -31,6 +42,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
   const [newName, setNewName] = useState('');
   const [newContact, setNewContact] = useState('');
   const [newNotes, setNewNotes] = useState('');
+  const [newPlans, setNewPlans] = useState<string[]>(DEFAULT_PLANS);
   const [createdBanner, setCreatedBanner] = useState<{ username: string; name: string } | null>(null);
 
   // Modal Editar Revendedor
@@ -39,6 +51,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
   const [editName, setEditName] = useState('');
   const [editContact, setEditContact] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editPlans, setEditPlans] = useState<string[]>(DEFAULT_PLANS);
   const [editActive, setEditActive] = useState(true);
 
   // Modal Resetar Senha
@@ -69,6 +82,10 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newPlans.length === 0) {
+      setFeedback({ type: 'err', msg: 'Selecione pelo menos um plano permitido para o revendedor.' });
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -77,6 +94,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
         name: newName.trim(),
         contact: newContact.trim(),
         notes: newNotes.trim(),
+        allowed_plans: newPlans,
       });
       setCreatedBanner({ username: created.username, name: created.name });
       setCreateOpen(false);
@@ -84,6 +102,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
       setNewName('');
       setNewContact('');
       setNewNotes('');
+      setNewPlans(DEFAULT_PLANS);
       await load();
     } catch (err) {
       setFeedback({ type: 'err', msg: err instanceof ApiError ? err.message : 'Erro ao criar revendedor.' });
@@ -98,12 +117,17 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
     setEditName(r.name);
     setEditContact(r.contact || '');
     setEditNotes(r.notes || '');
+    setEditPlans(r.allowed_plans && r.allowed_plans.length > 0 ? r.allowed_plans : DEFAULT_PLANS);
     setEditActive(r.is_active);
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editItem) return;
+    if (editPlans.length === 0) {
+      setFeedback({ type: 'err', msg: 'Selecione pelo menos um plano permitido.' });
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -112,6 +136,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
         name: editName.trim(),
         contact: editContact.trim(),
         notes: editNotes.trim(),
+        allowed_plans: editPlans,
         is_active: editActive,
       });
       setEditItem(null);
@@ -318,11 +343,15 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
             </div>
 
             <div className="flex flex-wrap gap-1.5 text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">24h: {r.metrics.plans.teste_24h || 0}</span>
               <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300">Mensal: {r.metrics.plans.mensal}</span>
               <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300">Trimestral: {r.metrics.plans.trimestral}</span>
               <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300">Semestral: {r.metrics.plans.semestral}</span>
               <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300">Anual: {r.metrics.plans.anual}</span>
-              <span className="px-2 py-0.5 rounded bg-white/5 text-slate-400">7d: {r.metrics.created_7d} · 30d: {r.metrics.created_30d}</span>
+              <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300">Vit: {r.metrics.plans.vitalicio || 0}</span>
+            </div>
+            <div className="text-[10px] text-slate-400">
+              Liberados: {(r.allowed_plans || []).map(planLabelShort).join(' · ')}
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-1">
@@ -361,7 +390,7 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                 <th className="px-4 py-3">Revendedor</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Logins / PINs Criados</th>
-                <th className="px-4 py-3">Planos (M / T / S / A)</th>
+                <th className="px-4 py-3">Planos (24h / M / T / S / A / Vit)</th>
                 <th className="px-4 py-3">Último Acesso</th>
                 <th className="px-4 py-3 text-right">Ações</th>
               </tr>
@@ -425,10 +454,15 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="flex flex-wrap gap-1 text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">24h: {r.metrics.plans.teste_24h || 0}</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 text-slate-200">M: {r.metrics.plans.mensal}</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 text-slate-200">T: {r.metrics.plans.trimestral}</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 text-slate-200">S: {r.metrics.plans.semestral}</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 text-slate-200">A: {r.metrics.plans.anual}</span>
+                      <span className="px-2 py-0.5 rounded bg-white/5 text-slate-200">Vit: {r.metrics.plans.vitalicio || 0}</span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-1">
+                      Liberados: {(r.allowed_plans || []).map(planLabelShort).join(', ')}
                     </div>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-slate-300">
@@ -539,6 +573,32 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
               />
             </div>
 
+            <div>
+              <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+                Planos que este revendedor poderá criar
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {PLAN_CATALOG.map((pl) => {
+                  const checked = newPlans.includes(pl.code);
+                  return (
+                    <button
+                      key={pl.code}
+                      type="button"
+                      onClick={() => setNewPlans((prev) => togglePlanInList(prev, pl.code))}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
+                        checked
+                          ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                          : 'border-white/10 bg-[#070A10] text-slate-400 hover:border-white/30'
+                      }`}
+                    >
+                      {checked ? '✓ ' : ''}
+                      {pl.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="flex gap-2.5 pt-2">
               <button
                 type="button"
@@ -622,6 +682,32 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                 onChange={(e) => setEditNotes(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-white/10 bg-[#070A10] px-3.5 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+                Planos Permitidos
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {PLAN_CATALOG.map((pl) => {
+                  const checked = editPlans.includes(pl.code);
+                  return (
+                    <button
+                      key={pl.code}
+                      type="button"
+                      onClick={() => setEditPlans((prev) => togglePlanInList(prev, pl.code))}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
+                        checked
+                          ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                          : 'border-white/10 bg-[#070A10] text-slate-400 hover:border-white/30'
+                      }`}
+                    >
+                      {checked ? '✓ ' : ''}
+                      {pl.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer pt-1">

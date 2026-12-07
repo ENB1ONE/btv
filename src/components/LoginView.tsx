@@ -24,6 +24,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
         name: res.name,
         reseller_id: res.reseller_id,
         must_change_password: res.must_change_password,
+        allowed_plans: res.allowed_plans,
       });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Falha ao conectar com o servidor.');
