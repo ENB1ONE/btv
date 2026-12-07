@@ -20,12 +20,14 @@ const PLATFORM_NAMES: Record<string, string> = {
   android_tv: 'Android TV',
   tizen: 'Samsung Tizen',
   webos: 'LG webOS',
+  roku: 'Roku TV',
 };
 
 const PLATFORM_COLORS: Record<string, string> = {
   android_tv: '#38BDF8',
   tizen: '#F5B041',
   webos: '#34D399',
+  roku: '#A855F7',
 };
 
 export const DashboardView: React.FC = () => {
@@ -188,7 +190,7 @@ export const DashboardView: React.FC = () => {
 
         <div className="rounded-2xl border border-white/10 bg-[#0D1320] p-5 min-w-0">
           <h2 className="text-sm font-bold text-white mb-1">Dispositivos por Plataforma</h2>
-          <p className="text-[11px] text-slate-400 mb-3">Android TV, Samsung Tizen e LG webOS</p>
+          <p className="text-[11px] text-slate-400 mb-3">Android TV, Samsung Tizen, LG webOS e Roku TV</p>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

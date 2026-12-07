@@ -71,6 +71,7 @@ export const HealthLogsView: React.FC = () => {
           <option value="android_tv">Android TV</option>
           <option value="tizen">Samsung Tizen</option>
           <option value="webos">LG webOS</option>
+          <option value="roku">Roku TV</option>
         </select>
       </div>
 
