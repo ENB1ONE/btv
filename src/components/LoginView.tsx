@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Lock, ShieldCheck, Tv } from 'lucide-react';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, AuthUser } from '../lib/api';
 
 interface LoginViewProps {
-  onSuccess: (username: string) => void;
+  onSuccess: (user: AuthUser) => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
@@ -18,7 +18,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
     setLoading(true);
     try {
       const res = await api.login(username.trim(), password);
-      onSuccess(res.username);
+      onSuccess({
+        username: res.username,
+        role: res.role,
+        name: res.name,
+        reseller_id: res.reseller_id,
+        must_change_password: res.must_change_password,
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Falha ao conectar com o servidor.');
     } finally {

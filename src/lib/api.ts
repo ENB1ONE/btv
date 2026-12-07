@@ -82,6 +82,14 @@ async function request<T>(path: string, options: RequestInit = {}, auth = true):
   return data as T;
 }
 
+export interface AuthUser {
+  username: string;
+  role: 'admin' | 'reseller';
+  name: string;
+  reseller_id: number | null;
+  must_change_password: boolean;
+}
+
 export interface OverviewMetrics {
   pins: {
     total: number;
@@ -121,6 +129,9 @@ export interface PinItem {
   validity_days: number | null;
   expires_at: string | null;
   is_lifetime: boolean;
+  reseller_id?: number | null;
+  created_by?: string;
+  reseller_name?: string | null;
   created_at: string;
   activated_at: string | null;
   revoked_at: string | null;
@@ -134,6 +145,50 @@ export interface PinItem {
     last_seen_at: string;
     tamper_flags: string;
   } | null;
+}
+
+export interface ResellerMetricsPlans {
+  mensal: number;
+  trimestral: number;
+  semestral: number;
+  anual: number;
+  outros: number;
+}
+
+export interface ResellerItem {
+  id: number;
+  username: string;
+  name: string;
+  contact: string;
+  notes: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  created_at: string;
+  updated_at: string;
+  last_login_at: string | null;
+  metrics: {
+    total_pins: number;
+    active_pins: number;
+    available_pins: number;
+    expired_pins: number;
+    revoked_pins: number;
+    conversion_pct: number;
+    created_7d: number;
+    created_30d: number;
+    plans: ResellerMetricsPlans;
+  };
+}
+
+export interface ResellersResponse {
+  summary: {
+    total_resellers: number;
+    active_resellers: number;
+    total_pins_resellers: number;
+    active_pins_resellers: number;
+    available_pins_resellers: number;
+    created_30d_resellers: number;
+  };
+  items: ResellerItem[];
 }
 
 export interface DeviceItem {
@@ -185,7 +240,7 @@ export interface AuditItem {
 
 export const api = {
   login: async (username: string, password: string) => {
-    const res = await request<{ access_token: string; username: string }>(
+    const res = await request<AuthUser & { access_token: string }>(
       '/api/v1/admin/login',
       { method: 'POST', body: JSON.stringify({ username, password }) },
       false,
@@ -193,11 +248,22 @@ export const api = {
     setToken(res.access_token);
     return res;
   },
-  me: () => request<{ username: string; role: string }>('/api/v1/admin/me'),
+  me: () => request<AuthUser>('/api/v1/admin/me'),
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const res = await request<{ ok: boolean; access_token: string; must_change_password: boolean }>(
+      '/api/v1/admin/change-password',
+      {
+        method: 'POST',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      },
+    );
+    if (res.access_token) setToken(res.access_token);
+    return res;
+  },
   overview: () => request<OverviewMetrics>('/api/v1/admin/metrics/overview'),
-  listPins: (status = 'all', q = '', page = 1) =>
+  listPins: (status = 'all', q = '', page = 1, resellerId = 'all') =>
     request<{ items: PinItem[]; total: number; page: number; limit: number }>(
-      `/api/v1/admin/pins?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,
+      `/api/v1/admin/pins?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&reseller_id=${encodeURIComponent(resellerId)}&page=${page}&limit=30`,
     ),
   generatePins: (quantity: number, label: string, validityDays: number | null = null) =>
     request<{ batch_id: string; pins: PinItem[] }>('/api/v1/admin/pins/generate', {
@@ -216,6 +282,22 @@ export const api = {
     }),
   resetPinDevice: (id: number) =>
     request<{ ok: boolean }>(`/api/v1/admin/pins/${id}/reset-device`, { method: 'POST' }),
+  listResellers: () => request<ResellersResponse>('/api/v1/admin/resellers'),
+  createReseller: (payload: { username: string; name: string; contact: string; notes: string }) =>
+    request<Omit<ResellerItem, 'metrics'>>('/api/v1/admin/resellers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateReseller: (
+    id: number,
+    payload: { username?: string; name?: string; contact?: string; notes?: string; is_active?: boolean },
+  ) =>
+    request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  resetResellerPassword: (id: number) =>
+    request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}/reset-password`, { method: 'POST' }),
   listDevices: (mode = 'all', platform = 'all', q = '', page = 1) =>
     request<{ items: DeviceItem[]; total: number; page: number; limit: number }>(
       `/api/v1/admin/devices?mode=${encodeURIComponent(mode)}&platform=${encodeURIComponent(platform)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,

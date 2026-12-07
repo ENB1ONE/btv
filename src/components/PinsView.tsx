@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<string, string> = {
   revoked: 'Revogado',
 };
 
-const VALIDITY_PRESETS = [
+const ADMIN_VALIDITY_PRESETS = [
   { value: 'lifetime', label: 'Vitalício (sem expiração)' },
   { value: '7', label: '7 dias (após ativação)' },
   { value: '15', label: '15 dias (após ativação)' },
@@ -27,6 +27,19 @@ const VALIDITY_PRESETS = [
   { value: 'custom', label: 'Personalizado (N dias)' },
 ];
 
+const RESELLER_VALIDITY_PRESETS = [
+  { value: '30', label: 'Mensal (30 dias)' },
+  { value: '90', label: 'Trimestral (90 dias)' },
+  { value: '180', label: 'Semestral (180 dias)' },
+  { value: '365', label: 'Anual (365 dias)' },
+];
+
+interface PinsViewProps {
+  role?: 'admin' | 'reseller';
+  resellerFilter?: string;
+  onResellerFilterChange?: (val: string) => void;
+}
+
 function formatValidity(p: PinItem): string {
   if (p.is_lifetime || (p.validity_days === null && !p.expires_at)) return 'Vitalício';
   if (p.expires_at) {
@@ -36,15 +49,24 @@ function formatValidity(p: PinItem): string {
   return `${p.validity_days} dias ao ativar`;
 }
 
-export const PinsView: React.FC = () => {
+export const PinsView: React.FC<PinsViewProps> = ({
+  role = 'admin',
+  resellerFilter = 'all',
+  onResellerFilterChange,
+}) => {
+  const isReseller = role === 'reseller';
+  const presets = isReseller ? RESELLER_VALIDITY_PRESETS : ADMIN_VALIDITY_PRESETS;
+
   const [items, setItems] = useState<PinItem[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
+  const [creatorFilter, setCreatorFilter] = useState(resellerFilter);
+  const [resellerOptions, setResellerOptions] = useState<{ id: number; username: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [label, setLabel] = useState('');
-  const [validityPreset, setValidityPreset] = useState('lifetime');
+  const [validityPreset, setValidityPreset] = useState(isReseller ? '30' : 'lifetime');
   const [customDays, setCustomDays] = useState(30);
   const [creating, setCreating] = useState(false);
   const [generated, setGenerated] = useState<PinItem[]>([]);
@@ -54,19 +76,32 @@ export const PinsView: React.FC = () => {
   // Modais responsivos (substituem window.prompt/confirm para funcionar perfeitamente no iOS Safari)
   const [editModal, setEditModal] = useState<PinItem | null>(null);
   const [editLabel, setEditLabel] = useState('');
-  const [editValidityMode, setEditValidityMode] = useState<'keep' | 'lifetime' | 'days'>('keep');
+  const [editValidityMode, setEditValidityMode] = useState<string>('keep');
   const [editDays, setEditDays] = useState(30);
 
   const [revokeModal, setRevokeModal] = useState<PinItem | null>(null);
-  const [revokeReason, setRevokeReason] = useState('Revogado pelo admin');
+  const [revokeReason, setRevokeReason] = useState(isReseller ? 'Revogado pelo revendedor' : 'Revogado pelo admin');
 
   const [resetModal, setResetModal] = useState<PinItem | null>(null);
   const [modalBusy, setModalBusy] = useState(false);
 
-  const load = async (st = status, search = q) => {
+  useEffect(() => {
+    setCreatorFilter(resellerFilter);
+  }, [resellerFilter]);
+
+  useEffect(() => {
+    if (!isReseller) {
+      api
+        .listResellers()
+        .then((res) => setResellerOptions(res.items.map((r) => ({ id: r.id, username: r.username, name: r.name }))))
+        .catch(() => {});
+    }
+  }, [isReseller]);
+
+  const load = async (st = status, search = q, rf = creatorFilter) => {
     setLoading(true);
     try {
-      const res = await api.listPins(st, search, 1);
+      const res = await api.listPins(st, search, 1, isReseller ? 'all' : rf);
       setItems(res.items);
       setTotal(res.total);
     } catch (e: any) {
@@ -77,8 +112,8 @@ export const PinsView: React.FC = () => {
   };
 
   useEffect(() => {
-    void load();
-  }, [status]);
+    void load(status, q, creatorFilter);
+  }, [status, creatorFilter]);
 
   const resolvedValidityDays = (): number | null => {
     if (validityPreset === 'lifetime') return null;
@@ -140,8 +175,13 @@ export const PinsView: React.FC = () => {
       const payload: { label?: string; validity_days?: number | null; make_lifetime?: boolean } = {
         label: editLabel,
       };
-      if (editValidityMode === 'lifetime') payload.make_lifetime = true;
-      else if (editValidityMode === 'days') payload.validity_days = Math.max(1, Math.min(3650, editDays || 30));
+      if (!isReseller && editValidityMode === 'lifetime') {
+        payload.make_lifetime = true;
+      } else if (editValidityMode === 'days') {
+        payload.validity_days = Math.max(1, Math.min(3650, editDays || 30));
+      } else if (['30', '90', '180', '365'].includes(editValidityMode)) {
+        payload.validity_days = Number(editValidityMode);
+      }
       await api.updatePin(editModal.id, payload);
       setEditModal(null);
       await load();
@@ -179,9 +219,11 @@ export const PinsView: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-white">Gerador & Gestão de PINs</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-white">{isReseller ? 'Meus PINs' : 'Gerador & Gestão de PINs'}</h1>
           <p className="text-xs text-slate-400">
-            PINs existentes permanecem vitalícios. Novos PINs podem ser vitalícios ou temporários.
+            {isReseller
+              ? 'Crie, edite, resete e revogue apenas os seus PINs (Mensal, Trimestral, Semestral e Anual).'
+              : 'PINs existentes permanecem vitalícios. Novos PINs podem ser vitalícios ou temporários.'}
           </p>
         </div>
         <button
@@ -202,23 +244,23 @@ export const PinsView: React.FC = () => {
             <input
               type="number"
               min={1}
-              max={100}
+              max={isReseller ? 50 : 100}
               value={qty}
-              onChange={(e) => setQty(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+              onChange={(e) => setQty(Math.max(1, Math.min(isReseller ? 50 : 100, Number(e.target.value) || 1)))}
               className="w-full min-h-[44px] rounded-xl border border-white/10 bg-[#070A10] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
             />
           </div>
 
           <div className={validityPreset === 'custom' ? 'sm:col-span-3' : 'sm:col-span-4'}>
             <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1">
-              Validade do PIN
+              {isReseller ? 'Plano' : 'Validade do PIN'}
             </label>
             <select
               value={validityPreset}
               onChange={(e) => setValidityPreset(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-white/10 bg-[#070A10] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
             >
-              {VALIDITY_PRESETS.map((opt) => (
+              {presets.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -226,7 +268,7 @@ export const PinsView: React.FC = () => {
             </select>
           </div>
 
-          {validityPreset === 'custom' && (
+          {!isReseller && validityPreset === 'custom' && (
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1">
                 Dias
@@ -332,6 +374,24 @@ export const PinsView: React.FC = () => {
               {lbl}
             </button>
           ))}
+          {!isReseller && (
+            <select
+              value={creatorFilter}
+              onChange={(e) => {
+                setCreatorFilter(e.target.value);
+                onResellerFilterChange?.(e.target.value);
+              }}
+              className="min-h-[38px] rounded-full border border-white/10 bg-[#0D1320] px-3.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+            >
+              <option value="all">Todos criadores</option>
+              <option value="admin">Criados pelo Admin</option>
+              {resellerOptions.map((r) => (
+                <option key={r.id} value={String(r.id)}>
+                  Revendedor: {r.name} (@{r.username})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <form
@@ -414,6 +474,7 @@ export const PinsView: React.FC = () => {
               )}
               <div className="text-[11px] text-slate-500">
                 Criado em {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                {!isReseller && p.created_by ? ` · Por ${p.created_by}` : ''}
                 {p.activated_at ? ` · Ativado ${new Date(p.activated_at).toLocaleDateString('pt-BR')}` : ''}
                 {p.reset_count > 0 ? ` · Resets: ${p.reset_count}` : ''}
               </div>
@@ -443,7 +504,7 @@ export const PinsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setRevokeReason('Revogado pelo admin');
+                    setRevokeReason(isReseller ? 'Revogado pelo revendedor' : 'Revogado pelo admin');
                     setRevokeModal(p);
                   }}
                   className="min-h-[40px] rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs font-semibold text-rose-300 inline-flex items-center justify-center gap-1 cursor-pointer"
@@ -525,6 +586,11 @@ export const PinsView: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <span className="truncate">{p.label || <span className="text-slate-500">Sem etiqueta</span>}</span>
                     </div>
+                    {!isReseller && (
+                      <div className="text-[10px] text-slate-400">
+                        {p.reseller_id ? `Revendedor: @${p.created_by}` : 'Criado por: Admin'}
+                      </div>
+                    )}
                     {p.revoke_reason && <div className="text-[10px] text-rose-400">{p.revoke_reason}</div>}
                   </td>
                   <td className="px-4 py-3 text-slate-300">
@@ -562,7 +628,7 @@ export const PinsView: React.FC = () => {
                       {p.status !== 'revoked' && (
                         <button
                           onClick={() => {
-                            setRevokeReason('Revogado pelo admin');
+                            setRevokeReason(isReseller ? 'Revogado pelo revendedor' : 'Revogado pelo admin');
                             setRevokeModal(p);
                           }}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
@@ -610,15 +676,26 @@ export const PinsView: React.FC = () => {
               </label>
               <select
                 value={editValidityMode}
-                onChange={(e) => setEditValidityMode(e.target.value as 'keep' | 'lifetime' | 'days')}
+                onChange={(e) => setEditValidityMode(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-white/10 bg-[#070A10] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               >
                 <option value="keep">Manter atual ({formatValidity(editModal)})</option>
-                <option value="lifetime">Converter para Vitalício</option>
-                <option value="days">Definir / renovar por N dias</option>
+                {isReseller ? (
+                  <>
+                    <option value="30">Mensal (30 dias)</option>
+                    <option value="90">Trimestral (90 dias)</option>
+                    <option value="180">Semestral (180 dias)</option>
+                    <option value="365">Anual (365 dias)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="lifetime">Converter para Vitalício</option>
+                    <option value="days">Definir / renovar por N dias</option>
+                  </>
+                )}
               </select>
             </div>
-            {editValidityMode === 'days' && (
+            {!isReseller && editValidityMode === 'days' && (
               <div>
                 <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1">
                   Dias de validade (a partir de agora se já ativo)
