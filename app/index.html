@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BarukTV — Baixar e Instalar na TV</title>
+    <style>
+      :root {
+        --bg: #070a10;
+        --card: #0d1320;
+        --input: #0f172a;
+        --border: rgba(255, 255, 255, 0.1);
+        --amber: #f5b041;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --ok: #34d399;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: radial-gradient(circle at 15% 10%, rgba(245, 176, 65, 0.1), transparent 40%), var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 28px 18px 64px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(245, 176, 65, 0.14);
+        border: 1px solid rgba(245, 176, 65, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--amber);
+        font-weight: 900;
+        font-size: 16px;
+      }
+      .brand-name {
+        font-size: 19px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+      }
+      .ver-badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--amber);
+        background: rgba(245, 176, 65, 0.12);
+        border: 1px solid rgba(245, 176, 65, 0.3);
+        padding: 6px 12px;
+        border-radius: 999px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.25;
+        margin: 26px 0 8px;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0 0 24px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      @media (min-width: 760px) {
+        .grid {
+          grid-template-columns: 1.15fr 0.85fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card.highlight {
+        border-color: rgba(245, 176, 65, 0.45);
+      }
+      .tag {
+        display: inline-block;
+        width: fit-content;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(245, 176, 65, 0.14);
+        color: var(--amber);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+      .card p,
+      .card li {
+        color: #cbd5e1;
+        font-size: 13.5px;
+        margin: 0;
+      }
+      ol {
+        margin: 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 12px;
+        padding: 13px 18px;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+        cursor: pointer;
+        border: none;
+        min-height: 46px;
+        transition: opacity 0.15s;
+      }
+      .btn:hover {
+        opacity: 0.92;
+      }
+      .btn-pri {
+        background: var(--amber);
+        color: var(--bg);
+      }
+      .btn-sec {
+        background: var(--input);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .url-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 12px;
+        color: var(--amber);
+        word-break: break-all;
+      }
+      .row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .row-actions .btn {
+        flex: 1;
+        min-width: 140px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">BTV</div>
+          <div>
+            <div class="brand-name">BARUKTV</div>
+          </div>
+        </div>
+        <div class="ver-badge" id="verBadge">v3.9.5</div>
+      </header>
+
+      <h1>Instalar BarukTV na sua TV</h1>
+      <p class="subtitle">
+        Para Smart TVs Samsung, LG e Roku, use o instalador automático no computador. No Android TV ou Fire TV, instale direto pelo app Downloader.
+      </p>
+
+      <div class="grid">
+        <section class="card highlight">
+          <span class="tag">Samsung · LG · Roku</span>
+          <h2>Instalador Automático para Windows</h2>
+          <p>
+            Programa único e portátil (não precisa instalar no PC, basta abrir). Ele mostra o passo a passo para ativar o Modo Desenvolvedor na marca da sua TV, pede o IP e instala a última versão sozinho.
+          </p>
+          <ol>
+            <li>Baixe e abra o arquivo <strong>BarukTV-Instalador.exe</strong> no seu computador Windows (na mesma rede Wi-Fi da TV).</li>
+            <li>Escolha a marca da sua TV (<strong>Samsung</strong>, <strong>LG</strong> ou <strong>Roku</strong>) e siga o guia rápido na tela.</li>
+            <li>Clique em <strong>Próximo</strong>, digite o IP da TV (e a senha/passphrase quando pedido) e aguarde a instalação automática.</li>
+          </ol>
+          <a
+            class="btn btn-pri"
+            href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe"
+            download="BarukTV-Instalador.exe"
+          >
+            Baixar BarukTV-Instalador.exe (Windows)
+          </a>
+          <div class="note">
+            Se o Windows exibir a tela azul do SmartScreen na primeira abertura, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.
+          </div>
+        </section>
+
+        <section class="card">
+          <span class="tag">Android TV · Fire TV · TV Box</span>
+          <h2>Instalar via Downloader</h2>
+          <p>Não precisa de computador. Use o aplicativo Downloader direto na TV:</p>
+          <ol>
+            <li>Instale o app <strong>Downloader</strong> na loja da sua TV.</li>
+            <li>Abra o Downloader e digite ou cole o link abaixo:</li>
+          </ol>
+          <div class="url-box" id="apkUrlBox">https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-v3.9.5.apk</div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sec" id="btnCopyApk">Copiar Link</button>
+            <a
+              class="btn btn-pri"
+              id="btnDownloadApk"
+              href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-v3.9.5.apk"
+              download
+            >
+              Baixar APK
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var urlBox = document.getElementById('apkUrlBox');
+        var btnDownloadApk = document.getElementById('btnDownloadApk');
+        var btnCopyApk = document.getElementById('btnCopyApk');
+        var verBadge = document.getElementById('verBadge');
+
+        fetch('https://alfa-api.servicesbr.duckdns.org/baruktv/versao.json?t=' + Date.now())
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .then(function (data) {
+            if (!data) return;
+            if (data.versao) verBadge.textContent = 'v' + data.versao;
+            if (data.arquivos && data.arquivos.tvbox && data.arquivos.tvbox.url) {
+              urlBox.textContent = data.arquivos.tvbox.url;
+              btnDownloadApk.href = data.arquivos.tvbox.url;
+            }
+          })
+          .catch(function () {});
+
+        btnCopyApk.addEventListener('click', function () {
+          var txt = urlBox.textContent || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              btnCopyApk.textContent = 'Link Copiado!';
+              setTimeout(function () {
+                btnCopyApk.textContent = 'Copiar Link';
+              }, 1800);
+            });
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            btnCopyApk.textContent = 'Link Copiado!';
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
