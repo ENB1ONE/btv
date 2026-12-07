@@ -222,7 +222,8 @@
           </ol>
           <a
             class="btn btn-pri"
-            href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe"
+            id="btnDownloadExe"
+            href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe?v=3.9.5-2"
             download="BarukTV-Instalador.exe"
           >
             Baixar BarukTV-Instalador.exe (Windows)
@@ -253,7 +254,16 @@
       (function () {
         var codeBox = document.getElementById('downloaderCodeBox');
         var btnCopyCode = document.getElementById('btnCopyCode');
+        var btnDownloadExe = document.getElementById('btnDownloadExe');
         var verBadge = document.getElementById('verBadge');
+        var baseExeUrl = 'https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe';
+
+        if (btnDownloadExe) {
+          btnDownloadExe.href = baseExeUrl + '?t=' + Date.now();
+          btnDownloadExe.addEventListener('click', function () {
+            btnDownloadExe.href = baseExeUrl + '?t=' + Date.now();
+          });
+        }
 
         fetch('https://alfa-api.servicesbr.duckdns.org/baruktv/versao.json?t=' + Date.now())
           .then(function (r) {
