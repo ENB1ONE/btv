@@ -73,12 +73,6 @@ export function App() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-black tracking-wider text-white text-sm sm:text-base">BARUKTV</span>
-                <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400 text-[#070A10]">
-                  ADMIN
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 hidden sm:block truncate">
-                Painel de Licenciamento & Telemetria
               </div>
             </div>
           </div>

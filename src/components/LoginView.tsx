@@ -7,7 +7,7 @@ interface LoginViewProps {
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
-  const [username, setUsername] = useState('enb1onebtv');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +36,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-black tracking-wider text-white text-lg">BARUKTV</span>
-              <span className="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400 text-[#070A10]">
-                ADMIN
-              </span>
             </div>
-            <p className="text-xs text-slate-400">Licenciamento por PIN & Telemetria</p>
           </div>
         </div>
 
@@ -55,7 +51,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#070A10] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-              placeholder="enb1onebtv"
               required
             />
           </div>
@@ -71,7 +66,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-[#070A10] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none pr-10"
-                placeholder="Digite sua senha de administrador"
                 required
               />
               <Lock className="h-4 w-4 text-slate-500 absolute right-3.5 top-3" />
@@ -93,10 +87,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
             {loading ? 'Validando...' : 'Entrar no Painel'}
           </button>
         </form>
-
-        <p className="mt-6 text-[11px] text-slate-500 text-center">
-          Autenticação exclusiva via backend TLS. Nenhuma credencial armazenada neste site estático.
-        </p>
       </div>
     </div>
   );
