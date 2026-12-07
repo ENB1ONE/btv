@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { History, Link2, Save } from 'lucide-react';
-import { api, AuditItem, PlaylistSource } from '../lib/api';
+import { Link2, Save } from 'lucide-react';
+import { api, PlaylistSource } from '../lib/api';
 
 export const PlaylistsAuditView: React.FC = () => {
   const [sources, setSources] = useState<PlaylistSource[]>([]);
-  const [audit, setAudit] = useState<AuditItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = async () => {
-    const [p, a] = await Promise.all([api.getPlaylists(), api.auditLogs()]);
+    const p = await api.getPlaylists();
     setSources(p.sources);
-    setAudit(a.items);
   };
 
   useEffect(() => {
@@ -36,7 +34,7 @@ export const PlaylistsAuditView: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-lg sm:text-xl font-bold text-white">Fontes Entregues (Criptografadas) & Auditoria</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-white">Fontes Entregues (Criptografadas)</h1>
         <p className="text-xs text-slate-400">
           URLs armazenadas cifradas na VPS e entregues via AES-256-GCM/ECIES apenas após validação do PIN.
         </p>
@@ -98,54 +96,6 @@ export const PlaylistsAuditView: React.FC = () => {
           ))}
         </div>
       </form>
-
-      <div className="rounded-2xl border border-white/10 bg-[#0D1320] overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/10 flex items-center gap-2 text-xs font-bold text-white">
-          <History className="h-4 w-4 text-slate-400" /> Auditoria Administrativa Recente
-        </div>
-
-        <div className="md:hidden divide-y divide-white/5">
-          {audit.map((a) => (
-            <div key={a.id} className="p-4 space-y-1 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-amber-300">{a.actor}</span>
-                <span className="text-[11px] text-slate-400">{new Date(a.created_at).toLocaleString('pt-BR')}</span>
-              </div>
-              <div className="font-mono text-slate-200">{a.action}</div>
-              <div className="font-mono text-[11px] text-slate-400 break-all">
-                {a.target} {a.ip ? `· ${a.ip}` : ''}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#070A10]/60 text-slate-400 uppercase text-[10px]">
-              <tr>
-                <th className="px-4 py-2.5">Data/Hora</th>
-                <th className="px-4 py-2.5">Ator</th>
-                <th className="px-4 py-2.5">Ação</th>
-                <th className="px-4 py-2.5">Alvo / IP</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {audit.map((a) => (
-                <tr key={a.id}>
-                  <td className="px-4 py-2 text-slate-400 text-[11px] whitespace-nowrap">
-                    {new Date(a.created_at).toLocaleString('pt-BR')}
-                  </td>
-                  <td className="px-4 py-2 font-semibold text-amber-300">{a.actor}</td>
-                  <td className="px-4 py-2 font-mono text-slate-200">{a.action}</td>
-                  <td className="px-4 py-2 text-slate-400 font-mono text-[11px]">
-                    {a.target} {a.ip ? `· ${a.ip}` : ''}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 };

@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, KeyRound, Link2, LogOut, Smartphone, Tv } from 'lucide-react';
+import { Activity, BarChart3, KeyRound, Link2, LogOut, Smartphone, Tv } from 'lucide-react';
 import { api, getToken, setToken } from './lib/api';
 import { LoginView } from './components/LoginView';
 import { DashboardView } from './components/DashboardView';
 import { PinsView } from './components/PinsView';
-import { DevicesHealthView } from './components/DevicesHealthView';
+import { DevicesView } from './components/DevicesView';
+import { HealthLogsView } from './components/HealthLogsView';
 import { PlaylistsAuditView } from './components/PlaylistsAuditView';
 
-type Tab = 'dashboard' | 'pins' | 'devices' | 'playlists';
+type Tab = 'dashboard' | 'pins' | 'devices' | 'health' | 'playlists';
 
 const NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: typeof BarChart3 }[] = [
   { id: 'dashboard', label: 'Métricas', shortLabel: 'Métricas', icon: BarChart3 },
   { id: 'pins', label: 'PINs', shortLabel: 'PINs', icon: KeyRound },
-  { id: 'devices', label: 'Dispositivos & Saúde', shortLabel: 'Aparelhos', icon: Smartphone },
+  { id: 'devices', label: 'Base Instalada', shortLabel: 'Base', icon: Smartphone },
+  { id: 'health', label: 'Saúde & Logs', shortLabel: 'Saúde', icon: Activity },
   { id: 'playlists', label: 'Fontes Cifradas', shortLabel: 'Fontes', icon: Link2 },
 ];
 
@@ -24,7 +26,7 @@ export function App() {
   useEffect(() => {
     const syncHash = () => {
       const h = window.location.hash.replace(/^#\/?/, '') as Tab;
-      if (['dashboard', 'pins', 'devices', 'playlists'].includes(h)) setTab(h);
+      if (['dashboard', 'pins', 'devices', 'health', 'playlists'].includes(h)) setTab(h);
     };
     syncHash();
     window.addEventListener('hashchange', syncHash);
@@ -117,7 +119,8 @@ export function App() {
       <main className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 pb-24 md:pb-8 flex-1 min-w-0">
         {tab === 'dashboard' && <DashboardView />}
         {tab === 'pins' && <PinsView />}
-        {tab === 'devices' && <DevicesHealthView />}
+        {tab === 'devices' && <DevicesView />}
+        {tab === 'health' && <HealthLogsView />}
         {tab === 'playlists' && <PlaylistsAuditView />}
       </main>
 
@@ -126,7 +129,7 @@ export function App() {
         aria-label="Navegação móvel"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-[#0D1320]/95 backdrop-blur-md safe-bottom"
       >
-        <div className="grid grid-cols-4 h-16">
+        <div className="grid grid-cols-5 h-16">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -135,7 +138,7 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => selectTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition cursor-pointer ${
                   active ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
