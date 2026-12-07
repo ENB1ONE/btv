@@ -7,8 +7,11 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
+  Trash2,
   TrendingUp,
+  Unlock,
   UserCheck,
   Users,
   X,
@@ -54,8 +57,10 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
   const [editPlans, setEditPlans] = useState<string[]>(DEFAULT_PLANS);
   const [editActive, setEditActive] = useState(true);
 
-  // Modal Resetar Senha
+  // Modal Resetar Senha & Excluir
   const [resetItem, setResetItem] = useState<ResellerItem | null>(null);
+  const [deleteItem, setDeleteItem] = useState<ResellerItem | null>(null);
+  const [deleteRevokePins, setDeleteRevokePins] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -164,6 +169,44 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
       await load();
     } catch (err) {
       setFeedback({ type: 'err', msg: err instanceof ApiError ? err.message : 'Erro ao resetar senha.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUnlock = async (r: ResellerItem) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await api.unlockReseller(r.id);
+      setFeedback({
+        type: 'ok',
+        msg: `Acesso de @${r.username} desbloqueado! O contador de tentativas foi zerado.`,
+      });
+      await load();
+    } catch (err) {
+      setFeedback({ type: 'err', msg: err instanceof ApiError ? err.message : 'Erro ao desbloquear revendedor.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteItem) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await api.deleteReseller(deleteItem.id, deleteRevokePins);
+      const uname = deleteItem.username;
+      setDeleteItem(null);
+      setDeleteRevokePins(false);
+      setFeedback({
+        type: 'ok',
+        msg: `Revendedor @${uname} excluído${deleteRevokePins ? ' e seus PINs vinculados foram revogados' : ''}.`,
+      });
+      await load();
+    } catch (err) {
+      setFeedback({ type: 'err', msg: err instanceof ApiError ? err.message : 'Erro ao excluir revendedor.' });
     } finally {
       setBusy(false);
     }
@@ -315,6 +358,16 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                 >
                   {r.is_active ? 'Ativo' : 'Bloqueado'}
                 </span>
+                {r.is_locked && (
+                  <span className="px-2 py-0.5 rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300 text-[10px] font-bold inline-flex items-center gap-1">
+                    <ShieldAlert className="h-3 w-3" /> Senha bloqueada ({r.failed_login_attempts}x)
+                  </span>
+                )}
+                {!r.is_locked && r.failed_login_attempts > 0 && (
+                  <span className="px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-[10px]">
+                    {r.failed_login_attempts}/5 tentativas erradas
+                  </span>
+                )}
                 {r.must_change_password && (
                   <span className="px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-[10px]">
                     1º acesso pendente
@@ -354,27 +407,47 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
               Liberados: {(r.allowed_plans || []).map(planLabelShort).join(' · ')}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => onViewPins(r.id)}
-                className="min-h-[38px] rounded-xl border border-amber-400/30 bg-amber-400/10 text-xs font-semibold text-amber-300 cursor-pointer"
+                className="flex-1 min-w-[85px] min-h-[38px] rounded-xl border border-amber-400/30 bg-amber-400/10 text-xs font-semibold text-amber-300 cursor-pointer"
               >
                 Ver PINs
               </button>
+              {(r.is_locked || r.failed_login_attempts > 0) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleUnlock(r)}
+                  className="flex-1 min-w-[100px] min-h-[38px] rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-xs font-semibold text-emerald-300 inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Unlock className="h-3.5 w-3.5" /> Desbloquear
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openEdit(r)}
-                className="min-h-[38px] rounded-xl border border-white/10 bg-[#070A10] text-xs font-semibold text-slate-200 inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 min-w-[85px] min-h-[38px] rounded-xl border border-white/10 bg-[#070A10] text-xs font-semibold text-slate-200 inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" /> Editar
               </button>
               <button
                 type="button"
                 onClick={() => setResetItem(r)}
-                className="min-h-[38px] rounded-xl border border-sky-500/30 bg-sky-500/10 text-xs font-semibold text-sky-300 inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 min-w-[85px] min-h-[38px] rounded-xl border border-sky-500/30 bg-sky-500/10 text-xs font-semibold text-sky-300 inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Senha
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteRevokePins(false);
+                  setDeleteItem(r);
+                }}
+                className="min-w-[44px] min-h-[38px] px-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs font-semibold text-rose-300 inline-flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Excluir
               </button>
             </div>
           </div>
@@ -430,6 +503,15 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                         {r.is_active ? 'Ativo' : 'Bloqueado'}
                       </span>
                     </div>
+                    {r.is_locked && (
+                      <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300 text-[10px] font-bold">
+                        <ShieldAlert className="h-3 w-3" />
+                        Senha bloqueada ({r.failed_login_attempts}x{r.locked_until ? ` até ${new Date(r.locked_until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''})
+                      </div>
+                    )}
+                    {!r.is_locked && r.failed_login_attempts > 0 && (
+                      <div className="text-[10px] text-amber-300">{r.failed_login_attempts}/5 tentativas incorretas</div>
+                    )}
                     {r.must_change_password && (
                       <div className="text-[10px] text-amber-300">1º acesso (troca pendente)</div>
                     )}
@@ -470,6 +552,16 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
+                      {(r.is_locked || r.failed_login_attempts > 0) && (
+                        <button
+                          onClick={() => void handleUnlock(r)}
+                          disabled={busy}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                          title="Desbloquear login e zerar tentativas"
+                        >
+                          <Unlock className="h-3 w-3" /> Desbloquear
+                        </button>
+                      )}
                       <button
                         onClick={() => onViewPins(r.id)}
                         className="inline-flex items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-400/20 cursor-pointer"
@@ -488,6 +580,16 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                         title="Resetar senha para o padrão"
                       >
                         <RotateCcw className="h-3 w-3" /> Resetar Senha
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDeleteRevokePins(false);
+                          setDeleteItem(r);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                        title="Excluir revendedor"
+                      >
+                        <Trash2 className="h-3 w-3" /> Excluir
                       </button>
                     </div>
                   </td>
@@ -768,6 +870,52 @@ export const ResellersView: React.FC<ResellersViewProps> = ({ onViewPins }) => {
                 className="flex-1 min-h-[44px] rounded-xl bg-sky-400 text-[#070A10] text-sm font-bold cursor-pointer"
               >
                 {busy ? 'Resetando...' : 'Confirmar Reset'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Excluir Revendedor */}
+      {deleteItem && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/30 bg-[#0D1320] p-5 sm:p-6 space-y-4 safe-bottom">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Excluir @{deleteItem.username}?</h3>
+              <button type="button" onClick={() => setDeleteItem(null)} className="p-1.5 text-slate-400 hover:text-white cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              O login do revendedor <strong>{deleteItem.name}</strong> será removido permanentemente ({deleteItem.metrics.total_pins} PINs criados no histórico).
+            </p>
+            <label className="flex items-start gap-2.5 text-xs text-slate-200 rounded-xl border border-white/10 bg-[#070A10] p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={deleteRevokePins}
+                onChange={(e) => setDeleteRevokePins(e.target.checked)}
+                className="h-4 w-4 accent-rose-500 mt-0.5 shrink-0"
+              />
+              <span>
+                Revogar também os PINs ativos/disponíveis criados por este revendedor{' '}
+                <span className="text-slate-400">(deixe desmarcado para manter os clientes ativos)</span>
+              </span>
+            </label>
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteItem(null)}
+                className="flex-1 min-h-[44px] rounded-xl border border-white/10 bg-[#070A10] text-sm font-semibold text-slate-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDelete()}
+                className="flex-1 min-h-[44px] rounded-xl bg-rose-500 text-white text-sm font-bold cursor-pointer"
+              >
+                {busy ? 'Excluindo...' : 'Excluir Revendedor'}
               </button>
             </div>
           </div>

@@ -179,6 +179,9 @@ export interface ResellerItem {
   notes: string;
   is_active: boolean;
   must_change_password: boolean;
+  failed_login_attempts: number;
+  locked_until: string | null;
+  is_locked: boolean;
   allowed_plans: string[];
   created_at: string;
   updated_at: string;
@@ -348,6 +351,12 @@ export const api = {
     }),
   resetResellerPassword: (id: number) =>
     request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}/reset-password`, { method: 'POST' }),
+  unlockReseller: (id: number) =>
+    request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}/unlock`, { method: 'POST' }),
+  deleteReseller: (id: number, revokePins = false) =>
+    request<{ ok: boolean }>(`/api/v1/admin/resellers/${id}?revoke_pins=${revokePins ? 'true' : 'false'}`, {
+      method: 'DELETE',
+    }),
   listDevices: (mode = 'all', platform = 'all', q = '', page = 1) =>
     request<{ items: DeviceItem[]; total: number; page: number; limit: number }>(
       `/api/v1/admin/devices?mode=${encodeURIComponent(mode)}&platform=${encodeURIComponent(platform)}&q=${encodeURIComponent(q)}&page=${page}&limit=30`,
