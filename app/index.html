@@ -159,15 +159,18 @@
         color: var(--text);
         border: 1px solid var(--border);
       }
-      .url-box {
+      .code-box {
         background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 10px 12px;
+        border: 1px solid rgba(245, 176, 65, 0.35);
+        border-radius: 14px;
+        padding: 18px 16px;
         font-family: Consolas, Monaco, monospace;
-        font-size: 12px;
+        font-size: 36px;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-align: center;
         color: var(--amber);
-        word-break: break-all;
+        user-select: all;
       }
       .row-actions {
         display: flex;
@@ -235,19 +238,12 @@
           <p>Não precisa de computador. Use o aplicativo Downloader direto na TV:</p>
           <ol>
             <li>Instale o app <strong>Downloader</strong> na loja da sua TV.</li>
-            <li>Abra o Downloader e digite ou cole o link abaixo:</li>
+            <li>Abra o Downloader, digite o código abaixo e clique em <strong>Go</strong>:</li>
+            <li>Aguarde o download concluir e clique em <strong>Instalar</strong>.</li>
           </ol>
-          <div class="url-box" id="apkUrlBox">https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-v3.9.5.apk</div>
+          <div class="code-box" id="downloaderCodeBox">2146919</div>
           <div class="row-actions">
-            <button type="button" class="btn btn-sec" id="btnCopyApk">Copiar Link</button>
-            <a
-              class="btn btn-pri"
-              id="btnDownloadApk"
-              href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-v3.9.5.apk"
-              download
-            >
-              Baixar APK
-            </a>
+            <button type="button" class="btn btn-pri" id="btnCopyCode">Copiar Código</button>
           </div>
         </section>
       </div>
@@ -255,9 +251,8 @@
 
     <script>
       (function () {
-        var urlBox = document.getElementById('apkUrlBox');
-        var btnDownloadApk = document.getElementById('btnDownloadApk');
-        var btnCopyApk = document.getElementById('btnCopyApk');
+        var codeBox = document.getElementById('downloaderCodeBox');
+        var btnCopyCode = document.getElementById('btnCopyCode');
         var verBadge = document.getElementById('verBadge');
 
         fetch('https://alfa-api.servicesbr.duckdns.org/baruktv/versao.json?t=' + Date.now())
@@ -267,20 +262,20 @@
           .then(function (data) {
             if (!data) return;
             if (data.versao) verBadge.textContent = 'v' + data.versao;
-            if (data.arquivos && data.arquivos.tvbox && data.arquivos.tvbox.url) {
-              urlBox.textContent = data.arquivos.tvbox.url;
-              btnDownloadApk.href = data.arquivos.tvbox.url;
+            if (data.downloader_code && /^[0-9]{4,16}$/.test(String(data.downloader_code).trim())) {
+              codeBox.textContent = String(data.downloader_code).trim();
             }
           })
           .catch(function () {});
 
-        btnCopyApk.addEventListener('click', function () {
-          var txt = urlBox.textContent || '';
+        btnCopyCode.addEventListener('click', function () {
+          var txt = (codeBox.textContent || '').trim();
+          if (!txt) return;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(txt).then(function () {
-              btnCopyApk.textContent = 'Link Copiado!';
+              btnCopyCode.textContent = 'Código Copiado!';
               setTimeout(function () {
-                btnCopyApk.textContent = 'Copiar Link';
+                btnCopyCode.textContent = 'Copiar Código';
               }, 1800);
             });
           } else {
@@ -290,7 +285,10 @@
             ta.select();
             document.execCommand('copy');
             ta.remove();
-            btnCopyApk.textContent = 'Link Copiado!';
+            btnCopyCode.textContent = 'Código Copiado!';
+            setTimeout(function () {
+              btnCopyCode.textContent = 'Copiar Código';
+            }, 1800);
           }
         });
       })();
