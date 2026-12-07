@@ -18,7 +18,7 @@ const ADMIN_NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: typeo
   { id: 'resellers', label: 'Revendedores', shortLabel: 'Revend.', icon: Users },
   { id: 'devices', label: 'Base Instalada', shortLabel: 'Base', icon: Smartphone },
   { id: 'health', label: 'Saúde & Logs', shortLabel: 'Saúde', icon: Activity },
-  { id: 'playlists', label: 'Fontes Cifradas', shortLabel: 'Fontes', icon: Link2 },
+  { id: 'playlists', label: 'Fontes & Config', shortLabel: 'Fontes', icon: Link2 },
 ];
 
 export function App() {

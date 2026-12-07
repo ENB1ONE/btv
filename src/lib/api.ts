@@ -371,5 +371,15 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ sources }),
     }),
+  getSettings: () =>
+    request<{ downloader_code: string; updated_at: string | null }>('/api/v1/admin/settings'),
+  updateSettings: (downloaderCode: string) =>
+    request<{ ok: boolean; downloader_code: string; updated_at: string | null }>(
+      '/api/v1/admin/settings',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ downloader_code: downloaderCode }),
+      },
+    ),
   auditLogs: () => request<{ items: AuditItem[] }>('/api/v1/admin/audit'),
 };
