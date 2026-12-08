@@ -216,20 +216,20 @@
             Programa único e portátil (não precisa instalar no PC, basta abrir). Ele mostra o passo a passo para ativar o Modo Desenvolvedor na marca da sua TV, pede o IP e instala a última versão sozinho.
           </p>
           <ol>
-            <li>Baixe o arquivo <strong>BarukTV-Instalador.zip</strong>, extraia e abra o <strong>BarukTV-Instalador.exe</strong> no seu computador Windows (na mesma rede Wi-Fi da TV).</li>
+            <li>Baixe e abra o arquivo <strong>BarukTV-Instalador.exe</strong> no seu computador Windows (na mesma rede Wi-Fi da TV).</li>
             <li>Escolha a marca da sua TV (<strong>Samsung</strong>, <strong>LG</strong> ou <strong>Roku</strong>) e siga o guia rápido na tela.</li>
             <li>Clique em <strong>Próximo</strong>, digite o IP da TV (e a senha/passphrase quando pedido) e aguarde a instalação automática.</li>
           </ol>
           <a
             class="btn btn-pri"
             id="btnDownloadExe"
-            href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.zip?v=3.9.5-3"
-            download="BarukTV-Instalador.zip"
+            href="https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe?v=3.9.5-4"
+            download="BarukTV-Instalador.exe"
           >
-            Baixar BarukTV-Instalador.zip (Windows)
+            Baixar BarukTV-Instalador.exe (Windows)
           </a>
           <div class="note">
-            Se o Windows exibir a tela azul do SmartScreen na primeira abertura, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.
+            Se o navegador avisar ao baixar, escolha <strong>Manter</strong> (ou <strong>Manter assim mesmo</strong>). Na tela azul do Windows SmartScreen, clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>.
           </div>
         </section>
 
@@ -256,7 +256,7 @@
         var btnCopyCode = document.getElementById('btnCopyCode');
         var btnDownloadExe = document.getElementById('btnDownloadExe');
         var verBadge = document.getElementById('verBadge');
-        var baseExeUrl = 'https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.zip';
+        var baseExeUrl = 'https://alfa-api.servicesbr.duckdns.org/baruktv/releases/BarukTV-Instalador.exe';
 
         if (btnDownloadExe) {
           btnDownloadExe.href = baseExeUrl + '?t=' + Date.now();
